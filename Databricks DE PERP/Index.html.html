@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Databricks DE Associate Study Hub</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#172235;--muted:#64748b;--line:#dfe5ee;--blue:#2459c5;--green:#168451;--soft:#edf3ff;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:#111d35;color:#fff;padding:22px clamp(16px,4vw,42px)}header h1{margin:0;font-size:clamp(22px,3vw,30px)}header p{margin:5px 0 0;color:#c8d2e4}
+.layout{max-width:1380px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 8px #18223008;min-width:0}
+h2{margin:0 0 4px;font-size:23px}h3{font-size:17px;margin:18px 0 9px}.muted,.small{color:var(--muted)}.small{font-size:12px}
+.progress{height:9px;background:#e9edf4;border-radius:99px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--green);width:0}
+.domain{display:block;width:100%;text-align:left;padding:11px;border:1px solid var(--line);border-radius:11px;margin:8px 0;background:#fff;color:var(--ink);cursor:pointer}
+.domain.active{border-color:var(--blue);background:var(--soft)}.domain b{display:block}.domain .small{display:block;margin-top:3px}
+button,.button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer;color:var(--ink);display:inline-block}
+button.primary,.button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button.active{background:var(--blue);color:white;border-color:var(--blue)}
+.task{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:12px;margin:9px 0;background:white}
+.task input{width:18px;height:18px;margin-top:3px;accent-color:var(--green)}.task.done{background:#f1fbf5;border-color:#cce9d7}.task.done strong{text-decoration:line-through;color:#607569}
+.next{color:var(--blue);font-size:11px;font-weight:800;display:block;margin-top:4px}
+.card{background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+input[type="text"],select{padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;max-width:100%;background:#fff}
+.uploadbox{border:2px dashed #9eb3d8;background:#f8faff;border-radius:14px;padding:18px;text-align:center}
+.pdfrow{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.pdfrow .name{min-width:0;overflow-wrap:anywhere}.pdfrow .meta{font-size:12px;color:var(--muted)}
+#pdfFrame{width:100%;height:72vh;min-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}
+label.filepick{display:inline-block;background:var(--blue);color:white;padding:10px 14px;border-radius:9px;cursor:pointer}
+footer{max-width:1380px;margin:0 auto;padding:0 16px 28px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>Databricks Data Engineer Associate — Study Hub</h1><p>Seven exam domains · Upload your own PDFs · Read them inside the website · Track your progress</p></header>
+<div class="layout">
+<aside class="panel">
+ <h3 style="margin-top:0">Overall progress</h3><div id="overallPct" style="font-size:30px;font-weight:800">0%</div>
+ <div class="progress"><i id="overallBar"></i></div><div class="small" id="overallCount">0 tasks completed</div>
+ <h3>Exam domains</h3><div id="domainNav"></div>
+ <div class="card"><b>PDF library</b><div id="pdfCount" class="small">0 PDFs saved in this browser</div><button style="margin-top:8px" id="goLibrary">Open PDF library</button></div>
+ <div class="actions"><button id="exportProgress">Export tracker</button><button id="importProgress">Import tracker</button><input type="file" id="progressFile" accept=".json,application/json" hidden></div>
+</aside>
+<main class="panel">
+ <div id="domainHeader"></div>
+ <div class="tabs">
+  <button class="active" data-tab="tracker">Tracker</button><button data-tab="notes">Study notes</button><button data-tab="quiz">Quick quiz</button><button data-tab="library">PDF library</button>
+ </div>
+ <section id="tracker"><h3>Learning checklist</h3><div id="tasks"></div><div class="actions"><button class="primary" id="nextTask">Go to next unfinished task</button></div></section>
+ <section id="notes" hidden><h3>Domain study guide</h3><div id="notesContent"></div></section>
+ <section id="quiz" hidden><h3>Knowledge check</h3><div id="quizContent"></div></section>
+ <section id="library" hidden>
+  <h3>Upload and manage your PDFs</h3>
+  <div class="uploadbox">
+   <p><b>Choose one or many PDF files</b></p>
+   <p class="small">You can upload all your course notes, practice tests and revision PDFs together.</p>
+   <label class="filepick" for="pdfInput">Choose PDF files</label>
+   <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple hidden>
+   <p class="small" id="uploadStatus">PDFs are saved in this browser's local database.</p>
+  </div>
+  <div class="actions"><input type="text" id="pdfSearch" placeholder="Search PDF filenames"><select id="pdfFilter"><option value="all">All domains</option></select><button id="exportPdfBackup">Export PDF backup</button><label class="button" for="importPdfBackup">Import PDF backup</label><input id="importPdfBackup" type="file" accept=".json,application/json" hidden></div>
+  <div class="small">Assign each PDF to a domain using its dropdown. Use the Open button to read it below. Files are not uploaded to GitHub or a server.</div>
+  <div id="pdfList"></div>
+  <h3 id="readerHeading">PDF reader</h3><div id="readerEmpty" class="card">Upload PDFs, then select Open beside a file to read it here.</div>
+  <iframe id="pdfFrame" title="PDF reader" hidden></iframe>
+ </section>
+</main>
+</div>
+<footer>
+ <b>Important hosting and privacy note:</b> This is a static GitHub Pages website. PDF uploads are stored in IndexedDB in the visitor's browser on that device; they are not shared with other visitors and do not automatically sync across devices. For shared/server-side uploads, you need a backend and file storage service. Export PDF backup regularly if you want to move your library to another browser/device.
+</footer>
+<script>
+const domains=[
+{id:"platform",name:"Databricks Intelligence Platform",weight:6,tasks:["Lakehouse architecture","Delta Lake: transaction log, ACID and time travel","Unity Catalog and governance role","Control plane vs compute plane","Choose compute for notebooks, SQL and production jobs","Compute costs, auto-termination and right-sizing"],notes:["A Lakehouse combines data-lake flexibility with warehouse-style management and analytics.","Delta Lake adds transaction-log-based reliability, including ACID transactions and table history/time travel.","Unity Catalog is the governance layer for data objects, access control, lineage and auditing.","The control plane manages workspace/control services; the compute plane runs workloads.","Interactive development commonly uses interactive compute; SQL analytics uses a SQL warehouse; production pipelines use compute compatible with workload, governance and cost constraints.","Auto-termination and right-sizing reduce idle compute cost. Choose compute based on workload and required features, not simply the largest cluster."],quiz:[["Which layer provides centralized governance, access control, lineage and auditing?","Unity Catalog",["Delta Lake","Unity Catalog","Spark UI","Auto Loader"]],["Which plane executes data workloads?","Compute plane",["Control plane","Compute plane","Governance plane","Workspace UI"]]]},
+{id:"ingestion",name:"Data Ingestion and Loading",weight:21,tasks:["Choose batch, incremental or streaming ingestion","COPY INTO and file tracking","Auto Loader: cloudFiles, checkpoints and schema location","Schema inference and evolution modes","Lakeflow Connect managed connectors","JDBC and REST ingestion patterns","Structured Streaming and Kafka basics"],notes:["Batch loads a bounded set of data; incremental loads process new or changed data; streaming handles continuously arriving events.","COPY INTO is a SQL-oriented incremental file ingestion pattern that tracks files already loaded.","Auto Loader uses cloudFiles for scalable file discovery. Checkpoints track progress; schema location stores schema metadata.","Lakeflow Connect provides managed connectors for supported enterprise sources.","JDBC is used for relational databases; REST is used for APIs. Consider paging, rate limits, credentials and parallelism.","Structured Streaming processes ongoing data and uses checkpoints for recovery and progress tracking."],quiz:[["Which Auto Loader location stores schema metadata?","Schema location",["Checkpoint location","Schema location","Target table","Driver log"]]]},
+{id:"transform",name:"Data Transformation and Modeling",weight:22,tasks:["Bronze, Silver and Gold layers","PySpark DataFrame transformations","Joins and aggregations","Deduplication and window functions","Delta MERGE and incremental updates","Data quality expectations and constraints"],notes:["Bronze stores raw landed data; Silver contains cleaned, validated and conformed data; Gold contains curated business datasets and metrics.","Use DataFrame and SQL operations such as select, filter, cast, withColumn, groupBy and joins.","Check join-key uniqueness because duplicate keys can multiply rows.","Deduplication requires a business key and deterministic rule for which record to keep.","MERGE matches source and target rows to apply inserts, updates or deletes.","Data quality rules should define how invalid records are reported, dropped or cause failure."],quiz:[["Which medallion layer usually contains curated business-level datasets?","Gold",["Bronze","Silver","Gold","Raw"]]]},
+{id:"jobs",name:"Working with Lakeflow Jobs",weight:16,tasks:["Jobs, tasks and dependencies","Multi-task DAG and task ordering","Schedules, triggers and file-arrival patterns","Retries, timeouts and failure handling","Parameters, task values and control flow","Run history, alerts and monitoring"],notes:["A job orchestrates tasks and dependencies. A task is one unit of work.","Dependencies control task order; schedules determine when a job run starts.","Retries can help with transient failures but do not fix deterministic data errors.","Use parameters and task values to pass information between tasks where supported.","Production readiness includes run history, logs, alerts, idempotency and failure handling."],quiz:[["What controls task order inside a Lakeflow Job?","Dependencies",["Schedule","Dependencies","Cluster policy","Workspace URL"]]]},
+{id:"cicd",name:"Implementing CI/CD",weight:10,tasks:["Git folders and source control workflow","Declarative Automation Bundles structure","Bundle resources and configuration","Targets for dev, test and production","CLI validation and deployment lifecycle"],notes:["Git folders support source control workflows such as branching, committing and reviewing changes.","Declarative Automation Bundles define Databricks resources and configuration as code.","Targets support repeatable deployment to environments such as development, test and production.","A typical flow is develop in a branch, validate, test and deploy to a target. Keep secrets out of source code."],quiz:[["What defines deployable Databricks resources as code?","Declarative Automation Bundles",["Git branch","Declarative Automation Bundles","Spark UI","SQL warehouse"]]]},
+{id:"optimize",name:"Troubleshooting, Monitoring and Optimization",weight:10,tasks:["Job run history, task logs and errors","Spark UI: stages and tasks","Shuffle, skew and spill","Small files and OPTIMIZE","Liquid clustering and predictive optimization"],notes:["Inspect task logs, run duration and errors before changing configuration.","Spark UI helps identify stages, tasks, shuffle, skew, spill and memory pressure.","Shuffle is data movement; skew means a few partitions or keys dominate work; spill occurs when execution data exceeds available memory.","OPTIMIZE compacts files. VACUUM removes eligible old unreferenced files subject to retention rules.","Measure before and after a change. Liquid clustering and predictive optimization are important current optimization concepts."],quiz:[["What does OPTIMIZE primarily do?","Compacts files",["Removes user grants","Compacts files","Creates a job schedule","Stores schema metadata"]]]},
+{id:"governance",name:"Governance and Security",weight:15,tasks:["Unity Catalog hierarchy: catalog, schema and object","Privileges, grants and least privilege","Managed vs external tables","Row filters and column masks","ABAC, lineage and auditing"],notes:["Unity Catalog commonly organizes securable objects as catalog, schema and object.","Use least privilege: grant only the access required. Parent-level usage privileges may also be needed.","For managed tables, the platform manages the data lifecycle. For external tables, data files remain in an external location managed separately.","A row filter controls which records a user can see. A column mask hides or transforms a column value.","ABAC applies policies based on governed tags or attributes across matching assets."],quiz:[["Which control limits the records a user can see?","Row filter",["Column mask","Row filter","Liquid clustering","Checkpoint"]]]}
+];
+const $=id=>document.getElementById(id), PROGRESS_KEY="dbxStudyHubProgress_v3";
+let active="platform",progress={},db=null,activeUrl=null;
+try{progress=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"{}")}catch(e){progress={}}
+function saveProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress))}catch(e){}}
+function pctFor(d){let n=d.tasks.filter((_,i)=>progress[d.id+"_"+i]).length;return Math.round(n/d.tasks.length*100)}
+function totalStats(){let total=0,done=0;domains.forEach(d=>{total+=d.tasks.length;done+=d.tasks.filter((_,i)=>progress[d.id+"_"+i]).length});return {total,done,pct:Math.round(done/total*100)}}
+function renderNav(){
+ $("domainNav").innerHTML=domains.map(d=>`<button class="domain ${active===d.id?"active":""}" data-domain="${d.id}"><b>${domains.indexOf(d)+1}. ${d.name}</b><span class="small">${d.weight}% exam weight · ${pctFor(d)}% complete</span><div class="progress"><i style="width:${pctFor(d)}%"></i></div></button>`).join("");
+ document.querySelectorAll("[data-domain]").forEach(b=>b.onclick=()=>{active=b.dataset.domain;renderAll()});
+ const s=totalStats();$("overallPct").textContent=s.pct+"%";$("overallBar").style.width=s.pct+"%";$("overallCount").textContent=s.done+" of "+s.total+" tasks completed";
+}
+function renderDomain(){
+ const d=domains.find(x=>x.id===active);$("domainHeader").innerHTML=`<span class="small">DOMAIN ${domains.indexOf(d)+1} OF 7 · ${d.weight}% EXAM WEIGHT</span><h2>${d.name}</h2><div class="small">${pctFor(d)}% complete</div>`;
+ const next=d.tasks.findIndex((_,i)=>!progress[d.id+"_"+i]);
+ $("tasks").innerHTML=d.tasks.map((t,i)=>`<label class="task ${progress[d.id+"_"+i]?"done":""}"><input type="checkbox" data-task="${d.id}_${i}" ${progress[d.id+"_"+i]?"checked":""}><span><strong>${t}</strong>${progress[d.id+"_"+i]?'<span class="next" style="color:var(--green)">✓ COMPLETED</span>':i===next?'<span class="next">▶ NEXT TASK · START HERE</span>':'<span class="small">UPCOMING</span>'}</span></label>`).join("");
+ document.querySelectorAll("[data-task]").forEach(el=>el.onchange=()=>{progress[el.dataset.task]=el.checked;saveProgress();renderAll()});
+ $("notesContent").innerHTML=d.notes.map((n,i)=>`<div class="card"><b>${i+1}. ${d.tasks[i]}</b><p>${n}</p></div>`).join("");
+ $("quizContent").innerHTML=d.quiz.map((q,i)=>`<div class="card"><b>Question ${i+1}</b><p>${q[0]}</p>${q[2].map(o=>`<label style="display:block;margin:7px 0"><input type="radio" name="quiz${i}" value="${o}"> ${o}</label>`).join("")}<button data-check="${i}">Check answer</button><p class="small" id="quizResult${i}"></p></div>`).join("");
+ document.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>{let i=+b.dataset.check,q=d.quiz[i],v=document.querySelector(`input[name="quiz${i}"]:checked`);$("quizResult"+i).textContent=!v?"Choose an answer first.":v.value===q[1]?"Correct!":"Not quite. Review the notes and try again."});
+}
+function renderAll(){renderNav();renderDomain();renderPdfCount()}
+function openTab(tab){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));["tracker","notes","quiz","library"].forEach(id=>$(id).hidden=id!==tab);if(tab==="library")renderLibrary()}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
+$("nextTask").onclick=()=>{openTab("tracker");document.querySelector(".task:not(.done)")?.scrollIntoView({behavior:"smooth",block:"center"})};
+$("goLibrary").onclick=()=>openTab("library");
+$("exportProgress").onclick=()=>downloadBlob(JSON.stringify(progress,null,2),"databricks-progress.json","application/json");
+$("importProgress").onclick=()=>$("progressFile").click();
+$("progressFile").onchange=async e=>{try{progress=JSON.parse(await e.target.files[0].text());saveProgress();renderAll()}catch(err){alert("That progress file could not be read.")}};
+function downloadBlob(data,name,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+// PDF files are stored in IndexedDB on this browser/device, not uploaded to GitHub Pages.
+function openDB(){return new Promise((resolve,reject)=>{let req=indexedDB.open("DatabricksStudyHubDB",1);req.onupgradeneeded=()=>{let d=req.result;if(!d.objectStoreNames.contains("pdfs"))d.createObjectStore("pdfs",{keyPath:"id"})};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function store(mode,fn){return new Promise((resolve,reject)=>{let tx=db.transaction("pdfs",mode),s=tx.objectStore("pdfs"),r=fn(s);tx.oncomplete=()=>resolve(r?.result);tx.onerror=()=>reject(tx.error)})}
+async function allPdfs(){return await new Promise((resolve,reject)=>{let tx=db.transaction("pdfs","readonly"),r=tx.objectStore("pdfs").getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function renderPdfCount(){if(!db)return;let a=await allPdfs();$("pdfCount").textContent=a.length+" PDFs saved in this browser"}
+async function renderLibrary(){
+ if(!db)return;let files=await allPdfs(),q=$("pdfSearch").value.toLowerCase(),filter=$("pdfFilter").value;
+ $("pdfFilter").innerHTML='<option value="all">All domains</option>'+domains.map(d=>`<option value="${d.id}">${d.name}</option>`).join("");$("pdfFilter").value=filter;
+ let visible=files.filter(f=>f.name.toLowerCase().includes(q)&&(filter==="all"||f.domain===filter));
+ $("pdfList").innerHTML=visible.length?visible.map(f=>`<div class="pdfrow"><div class="name"><b>${escapeHtml(f.name)}</b><div class="meta">${(f.size/1024/1024).toFixed(2)} MB</div></div><select data-assign="${f.id}"><option value="">Unassigned</option>${domains.map(d=>`<option value="${d.id}" ${f.domain===d.id?"selected":""}>${d.name}</option>`).join("")}</select><button data-open="${f.id}">Open</button><button data-delete="${f.id}">Delete</button></div>`).join(""):'<div class="card">No PDFs found. Choose PDF files above to add your library.</div>';
+ document.querySelectorAll("[data-assign]").forEach(el=>el.onchange=async()=>{let f=files.find(x=>x.id===el.dataset.assign);f.domain=el.value;await store("readwrite",s=>s.put(f));renderLibrary()});
+ document.querySelectorAll("[data-open]").forEach(el=>el.onclick=()=>showPdf(files.find(x=>x.id===el.dataset.open)));
+ document.querySelectorAll("[data-delete]").forEach(el=>el.onclick=async()=>{if(confirm("Delete this PDF from this browser's library?")){await store("readwrite",s=>s.delete(el.dataset.delete));renderLibrary();renderPdfCount()}});
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function showPdf(f){if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=URL.createObjectURL(f.blob);$("readerHeading").textContent="Reading: "+f.name;$("readerEmpty").hidden=true;$("pdfFrame").hidden=false;$("pdfFrame").src=activeUrl+"#toolbar=1&navpanes=1"}
+$("pdfSearch").oninput=renderLibrary;$("pdfFilter").onchange=renderLibrary;
+$("pdfInput").onchange=async e=>{
+ let files=[...e.target.files].filter(f=>f.type==="application/pdf"||f.name.toLowerCase().endsWith(".pdf"));if(!files.length)return;
+ $("uploadStatus").textContent="Saving "+files.length+" PDF(s)…";
+ try{for(const f of files){let id=(crypto.randomUUID?crypto.randomUUID():f.name+"_"+f.size+"_"+f.lastModified);await store("readwrite",s=>s.put({id,name:f.name,size:f.size,blob:f,domain:""}))}
+ $("uploadStatus").textContent="Added "+files.length+" PDF(s).";await renderLibrary();await renderPdfCount();
+ }catch(err){$("uploadStatus").textContent="Could not save PDFs. Browser storage may be full."}
+ e.target.value="";
+};
+$("exportPdfBackup").onclick=async()=>{let fs=await allPdfs(),items=[];for(let f of fs){let b64=await blobToBase64(f.blob);items.push({name:f.name,size:f.size,domain:f.domain,data:b64})}downloadBlob(JSON.stringify(items),"databricks-pdf-library-backup.json","application/json")};
+function blobToBase64(blob){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(",")[1]);r.onerror=reject;r.readAsDataURL(blob)})}
+$("importPdfBackup").onchange=async e=>{try{let items=JSON.parse(await e.target.files[0].text());for(let x of items){let bin=atob(x.data),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);let blob=new Blob([arr],{type:"application/pdf"});await store("readwrite",s=>s.put({id:(crypto.randomUUID?crypto.randomUUID():x.name+"_"+x.size),name:x.name,size:x.size,blob,domain:x.domain||""}))}alert("PDF backup imported.");await renderLibrary();await renderPdfCount()}catch(err){alert("Could not import this PDF backup.")}e.target.value=""};
+(async()=>{try{await openDB();renderAll()}catch(e){alert("This browser does not support local PDF storage. Please use a recent Chrome, Edge, Firefox or Safari.")}})();
+</script>
+</body></html>
